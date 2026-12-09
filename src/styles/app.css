@@ -1750,6 +1750,30 @@ legend {
 .auth-form > p {
   margin: 10px 0 30px;
 }
+.password-input {
+  position: relative;
+  display: block;
+}
+.password-input input {
+  padding-right: 42px;
+}
+.password-visibility {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  color: #71809a;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.password-visibility:focus-visible {
+  outline: 2px solid #86a9f1;
+  border-radius: 4px;
+}
 .auth-form .button {
   width: 100%;
   margin-top: 5px;

@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { ArrowRight, ShieldCheck, MessageSquare } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  MessageSquare,
+} from "lucide-react";
 import { supabase, api } from "../lib/api";
 import { ErrorBox } from "../components/ui";
 export function AuthPage() {
@@ -12,6 +18,7 @@ export function AuthPage() {
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const nav = useNavigate();
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -19,7 +26,13 @@ export function AuthPage() {
     setBusy(true);
     setError(null);
     const f = new FormData(e.currentTarget);
-    const email = String(f.get("email"));
+    const email = String(f.get("email")).trim();
+    const confirmedEmail = String(f.get("email_confirmation")).trim();
+    if (signup && email.toLowerCase() !== confirmedEmail.toLowerCase()) {
+      setError(new Error("Email addresses do not match."));
+      setBusy(false);
+      return;
+    }
     const password = String(f.get("password"));
     try {
       const result = signup
@@ -36,10 +49,12 @@ export function AuthPage() {
             ? await supabase.auth.updateUser({ password })
             : await supabase.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
-      if (signup || forgot)
+      if (signup && "session" in result.data && result.data.session) {
+        nav("/");
+      } else if (signup || forgot)
         setNotice(
           signup
-            ? "Check your email to verify your account, then sign in."
+            ? "Account created. Check your email to finish verification."
             : "Check your email for your password reset link.",
         );
       else nav("/");
@@ -106,19 +121,42 @@ export function AuthPage() {
               />
             </label>
           )}
+          {signup && (
+            <label>
+              Re-enter email address
+              <input
+                name="email_confirmation"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="Re-enter your email"
+              />
+            </label>
+          )}
           {!forgot && (
             <label>
               Password
-              <input
-                name="password"
-                type="password"
-                required
-                minLength={8}
-                autoComplete={
-                  signup || reset ? "new-password" : "current-password"
-                }
-                placeholder="At least 8 characters"
-              />
+              <span className="password-input">
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  autoComplete={
+                    signup || reset ? "new-password" : "current-password"
+                  }
+                  placeholder="At least 8 characters"
+                />
+                <button
+                  className="password-visibility"
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </span>
             </label>
           )}
           <button className="button" disabled={busy || !supabase}>
